@@ -1,5 +1,5 @@
 /*
- * GUNDAM Archive — C++ simulation core (v3.7.1)
+ * GUNDAM Archive — C++ simulation core (v3.7.2)
  *
  * Freestanding WebAssembly module. It owns:
  *   - 12-part joint targets for Idle / Alert / Boost

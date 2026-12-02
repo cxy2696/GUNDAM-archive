@@ -38,8 +38,10 @@ function eraEventRows(events: EventRecord[], domain: [number, number]) {
   const rowEnds: number[] = [];
   return sorted.map((event) => {
     const raw = ((dateFraction(event.date) - domain[0]) / (domain[1] - domain[0])) * 100;
-    // Keep labels away from both edges so they cannot pile up at 96%.
-    const left = 6 + (Math.min(100, Math.max(0, raw)) / 100) * 88;
+    // The marker stays on the true year position. Only the text label is
+    // inset from the edges, otherwise dots drift away from the axis ticks.
+    const marker = Math.min(100, Math.max(0, raw));
+    const left = 3 + (marker / 100) * 94;
     const width = 17;
     let row = rowEnds.findIndex((end) => left > end + width);
     if (row === -1) {
@@ -49,7 +51,7 @@ function eraEventRows(events: EventRecord[], domain: [number, number]) {
       rowEnds[row] = left;
     }
     const align = left > 79 ? "end" : left < 21 ? "start" : "center";
-    return { event, left, raw, row, align };
+    return { event, left, marker, raw, row, align };
   });
 }
 
@@ -251,7 +253,7 @@ export function TimelineExplorer({
                   ))}
                 </div>
 
-                {rows.map(({ event, left, row, align }) => {
+                {rows.map(({ event, left, marker, row, align }) => {
                   const end = event.endDate ? dateFraction(event.endDate) : null;
                   const width = end ? Math.max(0.5, ((end - dateFraction(event.date)) / (domain[1] - domain[0])) * 100) : 0;
                   const isSelected = selectedId === event.id;
@@ -260,7 +262,7 @@ export function TimelineExplorer({
                       {end && (
                         <span
                           className="tl-span"
-                          style={{ left: `${left}%`, width: `${width}%`, top: 18 }}
+                          style={{ left: `${marker}%`, width: `${width}%`, top: 18 }}
                           aria-hidden
                         />
                       )}
@@ -271,12 +273,21 @@ export function TimelineExplorer({
                         onClick={() => setSelectedId(event.id)}
                         aria-expanded={isSelected}
                       >
-                        <span className="tl-event__dot" />
                         <span className="tl-event__label">{pick(event.title, lang)}</span>
                         <span className="tl-event__date mono">
                           {String(event.date.year).padStart(4, "0")}
                           {event.date.month ? `.${String(event.date.month).padStart(2, "0")}` : ""}
                         </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`tl-event-marker tl-event--${event.scale} ${isSelected ? "is-selected" : ""}`}
+                        style={{ left: `${marker}%`, top: 16 + row * 54 }}
+                        onClick={() => setSelectedId(event.id)}
+                        aria-label={`${pick(event.title, lang)} ${String(event.date.year).padStart(4, "0")}`}
+                        aria-expanded={isSelected}
+                      >
+                        <span className="tl-event__dot" />
                       </button>
                     </div>
                   );
